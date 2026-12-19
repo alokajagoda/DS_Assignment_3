@@ -1,10 +1,5 @@
-# Customer Purchasing Behaviour Analysis
-**Mini Data Science Project** - grouping customers with RFM and K-Means
+Online Retail II (UCI Machine Learning Repository) - sales of a UK online gift shop from Dec 2009 to Dec 2011.
 
-**Question:** Can we group online shop customers by how they buy (how recently, how often, how much) so the shop can market to each group better?
-
-**Data:** Online Retail II (UCI Machine Learning Repository) - sales of a UK online gift shop from Dec 2009 to Dec 2011.
-(I loaded a copy of it from a public GitHub package because the UCI website was not reachable for me.)
 import pandas as pd, numpy as np, matplotlib.pyplot as plt, seaborn as sns, pyreadr, os, urllib.request
 from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
@@ -15,8 +10,7 @@ if not os.path.exists("onlineretail2.rda"): urllib.request.urlretrieve(URL, "onl
 df = pyreadr.read_r("onlineretail2.rda")["onlineretail2"]
 print(df.shape)
 df.head()
-## 1. Cleaning the data
-I removed: duplicate rows, rows with no Customer ID, cancelled invoices (start with "C"), and rows with zero or negative quantity or price.
+
 print("Missing values:"); print(df.isnull().sum())
 print("Duplicates:", df.duplicated().sum())
 clean = df.drop_duplicates()
@@ -29,7 +23,7 @@ print("Rows before:", len(df), " Rows after:", len(clean))
 print("Customers:", clean["CustomerID"].nunique())
 print("Invoices:", clean["Invoice"].nunique())
 print("Total sales (GBP):", round(clean["TotalPrice"].sum()))
-## 2. Exploring the data
+
 top_products = clean.groupby("Description")["Quantity"].sum().sort_values(ascending=False).head(10)
 plt.figure(figsize=(9, 4.5))
 sns.barplot(x=top_products.values, y=[p[:32] for p in top_products.index], color="steelblue")
@@ -46,7 +40,7 @@ sns.barplot(x=c5.values, y=c5.index, color="steelblue", ax=ax[0]); ax[0].set(tit
 monthly.plot(marker="o", ax=ax[1], color="firebrick"); ax[1].set(title="Monthly sales", xlabel="Month", ylabel="Sales (GBP)")
 ax[1].tick_params(axis="x", rotation=60); plt.tight_layout(); plt.savefig("figs/fig2_country_month.png", dpi=150); plt.show()
 print(monthly.sort_values(ascending=False).head(3).round(0))
-## 3. RFM features
+
 - **Recency** = days since the customer's last purchase
 - **Frequency** = number of different invoices
 - **Monetary** = total money spent
@@ -58,7 +52,8 @@ rfm = clean.groupby("CustomerID").agg(
 print(rfm.describe().round(1))
 # the data is very skewed, so use log and then scale
 rfm_scaled = StandardScaler().fit_transform(np.log1p(rfm))
-## 4. Choosing the number of clusters (Elbow method)
+
+
 inertia = []
 for k in range(2, 9):
     inertia.append(KMeans(n_clusters=k, random_state=42, n_init=10).fit(rfm_scaled).inertia_)
@@ -74,7 +69,7 @@ summary = rfm.groupby("Cluster").agg(Customers=("Recency", "size"), Recency=("Re
 summary["Share_of_customers_%"] = (100 * summary.Customers / summary.Customers.sum()).round(1)
 summary["Share_of_sales_%"] = (100 * summary.TotalSpent / summary.TotalSpent.sum()).round(1)
 summary
-## 5. Results
+
 names = {}
 names[summary.Monetary.idxmax()] = "Best customers"
 rest = summary.drop(summary.Monetary.idxmax()); names[rest.Recency.idxmax()] = "Lost customers"
