@@ -50,7 +50,7 @@ rfm = clean.groupby("CustomerID").agg(
     Frequency=("Invoice", "nunique"),
     Monetary=("TotalPrice", "sum"))
 print(rfm.describe().round(1))
-# the data is very skewed, so use log and then scale
+
 rfm_scaled = StandardScaler().fit_transform(np.log1p(rfm))
 
 
